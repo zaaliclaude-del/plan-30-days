@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Перезагрузка — план на 30 дней</title>
+<meta name="theme-color" content="#1a1612" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.js"></script>
+<style>
+  html,body{margin:0;background:#f4ecdc}
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:system-ui,sans-serif;color:#6b5e4d;font-size:14px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="loading">Загрузка…</div>
+<script type="text/babel" data-presets="react">
+const { useState } = React;
+const L = window.lucide;
+const makeIcon = (node) => {
+  const children = node[2] || [];
+  return function Icon(props) {
+    const { size = 24, strokeWidth = 2, color, style, className } = props || {};
+    return React.createElement('svg', {
+      xmlns: 'http://www.w3.org/2000/svg',
+      width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
+      stroke: color || 'currentColor', strokeWidth,
+      strokeLinecap: 'round', strokeLinejoin: 'round',
+      style, className
+    }, children.map((c, i) => React.createElement(c[0], Object.assign({ key: i }, c[1]))));
+  };
+};
+const Sun = makeIcon(L['Sun']);
+const Moon = makeIcon(L['Moon']);
+const Coffee = makeIcon(L['Coffee']);
+const Droplets = makeIcon(L['Droplets']);
+const UtensilsCrossed = makeIcon(L['UtensilsCrossed']);
+const Footprints = makeIcon(L['Footprints']);
+const Dumbbell = makeIcon(L['Dumbbell']);
+const Calendar = makeIcon(L['Calendar']);
+const ChefHat = makeIcon(L['ChefHat']);
+const ShoppingBag = makeIcon(L['ShoppingBag']);
+const BookOpen = makeIcon(L['BookOpen']);
+const ChevronRight = makeIcon(L['ChevronRight']);
+const Check = makeIcon(L['Check']);
+const Clock = makeIcon(L['Clock']);
+const Flame = makeIcon(L['Flame']);
+const Sparkles = makeIcon(L['Sparkles']);
+const ChevronDown = makeIcon(L['ChevronDown']);
+const AlertCircle = makeIcon(L['AlertCircle']);
+const Apple = makeIcon(L['Apple']);
+const X = makeIcon(L['X']);
+const Info = makeIcon(L['Info']);
+const ArrowRight = makeIcon(L['ArrowRight']);
+const Zap = makeIcon(L['Zap']);
+const Target = makeIcon(L['Target']);
+const Beef = makeIcon(L['Beef']);
+const Wheat = makeIcon(L['Wheat']);
+
+
+
+// ============ DESIGN TOKENS ============
+
+const C = {
+  bg: '#f4ecdc',
+  bg2: '#fdf8eb',
+  bg3: '#ebdec3',
+  bgDark: '#1a1612',
+  bgDark2: '#251e17',
+  ink: '#1a1612',
+  ink2: '#3d342a',
+  textMute: '#6b5e4d',
+  textDim: '#9a8b76',
+  border: '#dccfb5',
+  borderLight: '#e8ddc4',
+  borderDark: '#3d342a',
+  rust: '#a04518',
+  rustLight: '#c45826',
+  green: '#3d5a3a',
+  greenLight: '#558555',
+  amber: '#b78428',
+  amberLight: '#d4a544',
+  red: '#8b2c2c',
+  cream: '#fef9ef',
+  gold: '#9c7a32'
+};
+
+// ============ PHASES ============
+
+const PHASES = {
+  adapt: {
+    name: 'Адаптация', short: '01',
+    color: C.rust, bg: '#f6e0d4',
+    desc: 'Тело уходит с сахарной иглы. Самые тяжёлые дни — 2 и 3. После этого станет легче.',
+    days: '1—3'
+  },
+  foundation: {
+    name: 'Фундамент', short: '02',
+    color: C.amber, bg: '#f5e6c2',
+    desc: 'Привычка формируется. Голод снижается, появляется первая стабильность.',
+    days: '4—7'
+  },
+  locked: {
+    name: 'Закрепление', short: '03',
+    color: C.green, bg: '#dde6db',
+    desc: 'Тело адаптировано к 16:8. Туман рассеивается, фокус возвращается.',
+    days: '8—14'
+  },
+  escalate: {
+    name: 'Эскалация', short: '04',
+    color: C.rust, bg: '#f6e0d4',
+    desc: 'Подключаем 24-часовое голодание раз в неделю. Включается аутофагия.',
+    days: '15—21'
+  },
+  accelerate: {
+    name: 'Ускорение', short: '05',
+    color: C.ink, bg: '#e3dac8',
+    desc: 'Силовые + строгий режим. Результат уже видно в зеркале.',
+    days: '22—30'
+  }
+};
+
+// ============ MEAL TEMPLATES ============
+
+const TPL = {
+  A: {
+    label: 'Курица + рис',
+    color: C.amber,
+    m1: { meat: 'Куриная грудка', g: 300, carb: 'Рис варёный', cg: 200, extra: '1 огурец', recipe: 'chicken' },
+    m2: { meat: 'Куриная грудка', g: 200, carb: null, cg: 0, extra: '1 яблоко', recipe: 'chicken' },
+    m3: { meat: 'Куриная грудка', g: 250, carb: null, cg: 0, extra: 'Огурец + помидор', recipe: 'chicken' },
+    cal: 1850, prot: 175
+  },
+  B: {
+    label: 'Говядина + макароны',
+    color: C.rust,
+    m1: { meat: 'Говядина', g: 300, carb: 'Макароны варёные', cg: 200, extra: '1 помидор', recipe: 'beef' },
+    m2: { meat: 'Говядина', g: 200, carb: null, cg: 0, extra: '1 банан', recipe: 'beef' },
+    m3: { meat: 'Говядина', g: 200, carb: null, cg: 0, extra: 'Огурец + помидор', recipe: 'beef' },
+    cal: 2050, prot: 170
+  },
+  C: {
+    label: 'Свинина + рис',
+    color: C.gold,
+    m1: { meat: 'Свинина', g: 280, carb: 'Рис варёный', cg: 200, extra: '1 огурец', recipe: 'pork' },
+    m2: { meat: 'Свинина', g: 200, carb: null, cg: 0, extra: '1 яблоко', recipe: 'pork' },
+    m3: { meat: 'Свинина', g: 200, carb: null, cg: 0, extra: 'Огурец + помидор', recipe: 'pork' },
+    cal: 2100, prot: 165
+  },
+  D: {
+    label: 'Микс: курица + говядина',
+    color: C.green,
+    m1: { meat: 'Куриная грудка', g: 300, carb: 'Рис варёный', cg: 150, extra: '1 помидор', recipe: 'chicken' },
+    m2: { meat: 'Говядина', g: 180, carb: null, cg: 0, extra: '1 банан', recipe: 'beef' },
+    m3: { meat: 'Куриная грудка', g: 220, carb: null, cg: 0, extra: 'Огурец', recipe: 'chicken' },
+    cal: 1820, prot: 175
+  },
+  E: {
+    label: 'Микс: свинина + курица',
+    color: C.rustLight,
+    m1: { meat: 'Свинина', g: 280, carb: 'Макароны варёные', cg: 180, extra: '1 помидор', recipe: 'pork' },
+    m2: { meat: 'Куриная грудка', g: 200, carb: null, cg: 0, extra: '1 яблоко', recipe: 'chicken' },
+    m3: { meat: 'Говядина', g: 200, carb: null, cg: 0, extra: 'Огурец', recipe: 'beef' },
+    cal: 1980, prot: 170
+  },
+  F: {
+    label: 'Без углей (для жиросжигания)',
+    color: C.ink,
+    m1: { meat: 'Куриная грудка', g: 350, carb: null, cg: 0, extra: 'Огурец + помидор', recipe: 'chicken' },
+    m2: { meat: 'Говядина', g: 200, carb: null, cg: 0, extra: '1 яблоко', recipe: 'beef' },
+    m3: { meat: 'Свинина', g: 250, carb: null, cg: 0, extra: 'Огурец + помидор', recipe: 'pork' },
+    cal: 1700, prot: 195
+  }
+};
+
+// ============ 30-DAY PLAN ============
+
+const TEMPLATE_ORDER = ['A', 'B', 'C', 'D', 'A', 'E', 'B', 'C', 'A', 'D', 'B', 'F', 'C', 'A', 'E', 'D', 'B', 'C', 'F', 'A', 'D', 'B', 'F', 'C', 'E', 'A', 'F', 'D', 'B', 'C'];
+
+const getDayPlan = (n) => {
+  const phase = n <= 3 ? 'adapt' : n <= 7 ? 'foundation' : n <= 14 ? 'locked' : n <= 21 ? 'escalate' : 'accelerate';
+  const template = TEMPLATE_ORDER[n - 1];
+  const isFastDay = n === 17 || n === 24;
+  const walk = n >= 2;
+  const walkMin = n <= 3 ? 15 : n <= 7 ? 25 : n <= 14 ? 35 : 40;
+  const strength = n >= 11;
+
+  const specials = {
+    1: 'Первый день. Старт. Окно еды 12:00–20:00. Между — только вода и кофе.',
+    2: 'Сахарная ломка начинается. Может болеть голова. Это нормально, терпи.',
+    3: 'Дно. Самый тяжёлый день. Завтра уже легче. Сегодня просто переживи.',
+    4: 'Поворот. Тело начинает учиться жечь жир. Голод начинает падать.',
+    5: 'Кетоз. Печень включает производство кетонов. Туман начинает рассеиваться.',
+    7: 'Неделя позади. Самое сложное сделано. Дальше — стабильно.',
+    11: 'Сегодня первая силовая. Простая, 20 минут. Без зала.',
+    14: 'Две недели. Туман ушёл. Заметь, что голод тебя больше не дёргает.',
+    15: 'Начинается фаза эскалации. На этой неделе будет первое 24-часовое голодание.',
+    17: 'СЕГОДНЯ 24-ЧАСОВОЕ ГОЛОДАНИЕ. Окно еды только 18:00–20:00, один приём.',
+    21: 'Три недели. Аутофагия работает. Тело перестраивается на клеточном уровне.',
+    24: 'ВТОРОЕ 24-ЧАСОВОЕ ГОЛОДАНИЕ. Уже легче чем в первый раз.',
+    28: 'Финишная прямая.',
+    30: '30 дней. Это уже не диета. Это как ты живёшь теперь.'
+  };
+
+  return { n, phase, template, isFastDay, walk, walkMin, strength, special: specials[n] || null };
+};
+
+// ============ RECIPES ============
+
+const RECIPES = {
+  chicken: {
+    title: 'Куриная грудка на сковороде',
+    time: '12 мин',
+    cal: '~165 ккал / 100г',
+    icon: '🍗',
+    ingr: ['Куриная грудка — 1 шт (250-300г)', 'Соль', 'Чёрный перец', 'Растительное масло — 1 ст. ложка'],
+    steps: [
+      'Грудку разрезать вдоль пополам — получится 2 тонких куска. Так прожарится быстрее и не будет сухой.',
+      'Посоли с обеих сторон, поперчи. Не жалей соли — это вся специя.',
+      'Сковороду на огонь, налей масло, дай нагреться 1 минуту.',
+      'Положи куски. Жарь 4 минуты на одной стороне.',
+      'Переверни. Ещё 3-4 минуты. Готово.',
+      'Если режешь — должно быть белое внутри, без розового.'
+    ],
+    tip: 'Можно сразу 2-3 грудки приготовить и потом 2 дня есть из холодильника.'
+  },
+  beef: {
+    title: 'Говядина на сковороде',
+    time: '15 мин',
+    cal: '~200 ккал / 100г',
+    icon: '🥩',
+    ingr: ['Говядина (мякоть, для жарки) — 300г', 'Соль', 'Перец', 'Масло — 1 ст. ложка'],
+    steps: [
+      'Мясо порежь поперёк волокон на тонкие куски (1 см толщиной).',
+      'Посоли, поперчи каждый кусок.',
+      'Сковороду накали на сильном огне с маслом. Сковорода должна быть горячей.',
+      'Кидай куски. НЕ перемешивай первые 2 минуты — пусть схватится корочка.',
+      'Переверни. Ещё 2-3 минуты на другой стороне.',
+      'Готово. Внутри может быть чуть розовое — это нормально.'
+    ],
+    tip: 'Если сковорода не горячая — мясо будет тушиться в соке вместо жарки. Будет резиновое. Не торопись, дай ей нагреться.'
+  },
+  pork: {
+    title: 'Свинина на сковороде',
+    time: '15 мин',
+    cal: '~230 ккал / 100г',
+    icon: '🥓',
+    ingr: ['Свинина (карбонад или шейка) — 280г', 'Соль', 'Перец', 'Масло — 1 ст. ложка'],
+    steps: [
+      'Режь свинину на куски 1-1.5 см толщиной.',
+      'Каждый кусок посоли и поперчи с обеих сторон.',
+      'Сковорода нагрета, масло. Кидай мясо.',
+      'Жарь 4-5 минут с одной стороны.',
+      'Переверни. Ещё 4-5 минут.',
+      'Если толстый кусок — режь посредине, проверь. Сок должен быть прозрачным, не розовым.'
+    ],
+    tip: 'Свинина жирнее, чем курица — масла можно класть меньше. И сытнее.'
+  },
+  rice: {
+    title: 'Рис варёный',
+    time: '20 мин',
+    cal: '~130 ккал / 100г варёного',
+    icon: '🍚',
+    ingr: ['Рис — 1 стакан (≈180г сухого = ≈540г варёного)', 'Вода — 2 стакана', 'Соль — щепотка'],
+    steps: [
+      'Рис промой в холодной воде 3 раза, пока вода не станет почти прозрачной.',
+      'В кастрюлю — рис, воду (1:2 — на 1 часть риса 2 части воды), щепотку соли.',
+      'Доведи до кипения на сильном огне.',
+      'Как закипело — убавь огонь до минимума, закрой крышкой.',
+      'Вари 15 минут под крышкой. НЕ открывай и НЕ мешай.',
+      'Выключи, дай постоять 5 минут под крышкой. Готово.'
+    ],
+    tip: 'Свари сразу полную кастрюлю — хватит на 3 дня. Из 1 стакана сухого риса = 3-4 порции по 150-180г.'
+  },
+  pasta: {
+    title: 'Макароны',
+    time: '12 мин',
+    cal: '~130 ккал / 100г варёных',
+    icon: '🍝',
+    ingr: ['Макароны — 80-100г сухих на порцию', 'Вода — 1 литр на 100г макарон', 'Соль — 1 ч. ложка'],
+    steps: [
+      'Закипяти воду в кастрюле.',
+      'Когда кипит — добавь соль.',
+      'Кидай макароны. Помешай один раз, чтобы не слиплись.',
+      'Вари по времени на пачке (обычно 8-10 минут).',
+      'Слей через дуршлаг.',
+      'Готово.'
+    ],
+    tip: '100г сухих макарон = ~250г варёных. На одну порцию хватит 80-100г сухих.'
+  },
+  salad: {
+    title: 'Огурец-помидор',
+    time: '3 мин',
+    cal: '~30 ккал на порцию',
+    icon: '🥒',
+    ingr: ['Огурец — 1 шт', 'Помидор — 1 шт', 'Соль', 'Растительное масло — 1 ч. ложка (по желанию)'],
+    steps: [
+      'Помой овощи.',
+      'Огурец и помидор порежь как удобно — кольцами или кусочками.',
+      'Посоли.',
+      'Если хочешь — добавь капельку масла. Без него тоже норм.',
+      'Готово.'
+    ],
+    tip: 'Можно вообще не резать — просто откусывай как фрукт. Серьёзно. Это вариант когда совсем лень.'
+  },
+  cutlets: {
+    title: 'Куриные котлеты (для разнообразия)',
+    time: '20 мин',
+    cal: '~200 ккал / 100г',
+    icon: '🍔',
+    ingr: ['Куриная грудка — 500г', '1 яйцо', 'Соль, перец', 'Масло для жарки'],
+    steps: [
+      'Куриную грудку порежь на мелкие кубики (5-7 мм). Не нужен фарш — кубики лучше.',
+      'В миску — мясо, яйцо, соль, перец. Перемешай руками.',
+      'Сформируй котлеты ложкой — выкладывай прямо на горячую сковороду с маслом.',
+      'Жарь 4 минуты с одной стороны.',
+      'Переверни. Ещё 4 минуты.',
+      'Готово.'
+    ],
+    tip: 'Из 500г получится 5-6 котлет. Хватит на 2 приёма еды. Холодные тоже норм — берёшь с собой если нужно.'
+  }
+};
+
+// ============ SHOPPING LIST ============
+
+const SHOPPING = {
+  week: 'Покупки на неделю',
+  groups: [
+    {
+      name: 'Мясо', icon: Beef, color: C.rust,
+      items: [
+        { name: 'Куриная грудка', qty: '1.5 кг', tip: 'Замораживай половину сразу — иначе испортится' },
+        { name: 'Говядина (мякоть для жарки)', qty: '1 кг', tip: 'Спрашивай "мякоть для жарки" или "вырезку"' },
+        { name: 'Свинина (карбонад/шейка)', qty: '1 кг', tip: 'Карбонад постнее, шейка жирнее — выбирай' }
+      ]
+    },
+    {
+      name: 'Крупы и макароны', icon: Wheat, color: C.amber,
+      items: [
+        { name: 'Рис длиннозёрный', qty: '1 кг пачка', tip: 'Хватит на 2 недели. Любой обычный, не нужен особый' },
+        { name: 'Макароны', qty: '500г пачка', tip: 'Бери что нравится — спагетти, перья, ракушки' }
+      ]
+    },
+    {
+      name: 'Фрукты и овощи', icon: Apple, color: C.green,
+      items: [
+        { name: 'Яблоки', qty: '7-10 шт', tip: 'Зелёные кислее, красные слаще — пофиг какие' },
+        { name: 'Бананы', qty: '5-7 шт', tip: 'Бери разной зрелости, чтоб не все разом созрели' },
+        { name: 'Огурцы', qty: '5-6 шт', tip: 'Лучше длинные гладкие, они вкуснее' },
+        { name: 'Помидоры', qty: '5-6 шт', tip: 'Если зимой невкусные — бери черри, они почти всегда норм' }
+      ]
+    },
+    {
+      name: 'Базовое', icon: Sparkles, color: C.gold,
+      items: [
+        { name: 'Яйца', qty: '10 шт', tip: 'Для котлет, можно сварить пару на полдник' },
+        { name: 'Растительное масло', qty: '0.5 л', tip: 'Подсолнечное обычное, ничего особенного не надо' },
+        { name: 'Соль, чёрный перец', qty: 'По пачке', tip: 'Если ещё нет — купи. Это все специи' }
+      ]
+    }
+  ]
+};
+
+// ============ TIMELINE EVENTS ============
+
+const getTimeline = (day) => {
+  if (day.isFastDay) {
+    return [
+      { t: 7, label: 'Подъём', sub: 'Стакан воды сразу', type: 'wake' },
+      { t: 8.5, label: 'Кофе', sub: 'Чёрный, без сахара', type: 'coffee' },
+      { t: 10, label: 'Вода', sub: '400 мл', type: 'water' },
+      { t: 12, label: 'Вода', sub: 'Когда хочется есть', type: 'water' },
+      { t: 13, label: 'Вода + чай', sub: 'Зелёный или травяной', type: 'water' },
+      { t: 14, label: 'Последний кофе', sub: 'Если нужен', type: 'coffee' },
+      { t: 16, label: 'Вода', sub: '400 мл', type: 'water' },
+      { t: 18, label: 'Прогулка 30 мин', sub: 'На свежем воздухе', type: 'walk' },
+      { t: 19, label: 'ПРИЁМ ЕДЫ', sub: 'Единственный за сутки', type: 'meal-big' },
+      { t: 20, label: 'Окно закрыто', sub: 'Дальше только вода и сон', type: 'end' },
+      { t: 23, label: 'Сон', sub: 'Минимум 7 часов', type: 'sleep' }
+    ];
+  }
+  return [
+    { t: 7, label: 'Подъём', sub: 'Стакан воды сразу', type: 'wake' },
+    { t: 8.5, label: 'Кофе ☕', sub: 'Чёрный, без сахара', type: 'coffee' },
+    { t: 10, label: 'Вода', sub: '400 мл', type: 'water' },
+    { t: 11, label: 'Кофе (если нужен)', sub: 'Последний за день', type: 'coffee' },
+    { t: 12, label: 'ПРИЁМ 1', sub: 'Главный приём дня', type: 'meal' },
+    { t: 14, label: 'Вода', sub: '400 мл', type: 'water' },
+    { t: 16, label: 'ПРИЁМ 2', sub: 'Средний', type: 'meal' },
+    { t: 18, label: day.walk ? `Прогулка ${day.walkMin} мин` : 'Вода', sub: day.walk ? 'Или после ужина' : '400 мл', type: day.walk ? 'walk' : 'water' },
+    { t: 19.5, label: 'ПРИЁМ 3', sub: 'Финальный, без углей', type: 'meal' },
+    { t: 20, label: 'Окно закрыто', sub: 'Дальше — только вода/чай', type: 'end' },
+    { t: 23, label: 'Сон', sub: 'Минимум 7 часов', type: 'sleep' }
+  ];
+};
+
+// ============ HELPERS ============
+
+const Card = ({ children, style = {}, className = '' }) => (
+  <div className={`rounded-2xl border ${className}`}
+    style={{ background: C.bg2, borderColor: C.border, ...style }}>
+    {children}
+  </div>
+);
+
+const SmallCaps = ({ children, style = {}, className = '' }) => (
+  <div className={`text-xs uppercase tracking-widest mono ${className}`}
+    style={{ color: C.textDim, letterSpacing: '0.15em', ...style }}>
+    {children}
+  </div>
+);
+
+const Display = ({ children, size = 'lg', style = {}, className = '' }) => {
+  const sizes = {
+    sm: 'text-xl sm:text-2xl',
+    md: 'text-2xl sm:text-3xl',
+    lg: 'text-3xl sm:text-4xl',
+    xl: 'text-4xl sm:text-5xl md:text-6xl'
+  };
+  return (
+    <div className={`display ${sizes[size]} ${className}`}
+      style={{ color: C.ink, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em', ...style }}>
+      {children}
+    </div>
+  );
+};
+
+// ============ DAY TIMELINE COMPONENT ============
+
+function DayTimeline({ day }) {
+  const events = getTimeline(day);
+  const startH = 6;
+  const endH = 24;
+  const range = endH - startH;
+  const eatStart = day.isFastDay ? 19 : 12;
+  const eatEnd = 20;
+
+  const iconFor = (type) => {
+    if (type === 'wake') return Sun;
+    if (type === 'sleep') return Moon;
+    if (type === 'coffee') return Coffee;
+    if (type === 'water') return Droplets;
+    if (type === 'meal' || type === 'meal-big') return UtensilsCrossed;
+    if (type === 'walk') return Footprints;
+    if (type === 'end') return X;
+    return Clock;
+  };
+
+  const colorFor = (type) => {
+    if (type === 'meal' || type === 'meal-big') return C.rust;
+    if (type === 'coffee') return C.gold;
+    if (type === 'water') return '#5b8fb8';
+    if (type === 'walk') return C.green;
+    if (type === 'wake') return C.amber;
+    if (type === 'sleep') return C.ink;
+    if (type === 'end') return C.textDim;
+    return C.textMute;
+  };
+
+  return (
+    <div>
+      {/* Bar */}
+      <div className="relative rounded-xl overflow-hidden" style={{ background: C.bg3, height: 56 }}>
+        {/* Eating window highlight */}
+        <div className="absolute h-full"
+          style={{
+            left: `${((eatStart - startH) / range) * 100}%`,
+            width: `${((eatEnd - eatStart) / range) * 100}%`,
+            background: `linear-gradient(180deg, ${C.amberLight}80, ${C.amber}50)`,
+            borderLeft: `2px solid ${C.amber}`,
+            borderRight: `2px solid ${C.amber}`
+          }} />
+        {/* Hour markers */}
+        {[6, 9, 12, 15, 18, 21, 24].map(h => (
+          <div key={h} className="absolute top-0 h-full flex flex-col justify-end pb-1"
+            style={{ left: `${((h - startH) / range) * 100}%` }}>
+            <div className="w-px h-2" style={{ background: C.borderLight }} />
+            <div className="mono text-xs absolute -bottom-5" style={{ color: C.textDim, transform: 'translateX(-50%)' }}>
+              {h === 24 ? '24:00' : `${String(h).padStart(2, '0')}:00`}
+            </div>
+          </div>
+        ))}
+        {/* Eating window label */}
+        <div className="absolute top-1 left-0 right-0 flex justify-center pointer-events-none">
+          <div className="mono text-xs px-2 py-0.5 rounded-full"
+            style={{
+              left: `${((eatStart + (eatEnd - eatStart) / 2 - startH) / range) * 100}%`,
+              position: 'absolute',
+              transform: 'translateX(-50%)',
+              background: C.amber,
+              color: C.cream
+            }}>
+            {day.isFastDay ? 'ЕДА' : '16:8 ОКНО'}
+          </div>
+        </div>
+      </div>
+
+      {/* Events grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-8">
+        {events.map((e, i) => {
+          const Icon = iconFor(e.type);
+          const color = colorFor(e.type);
+          return (
+            <div key={i} className="flex items-start gap-2.5 p-3 rounded-lg"
+              style={{ background: e.type === 'meal' || e.type === 'meal-big' ? `${color}12` : C.bg2, border: `1px solid ${e.type === 'meal' || e.type === 'meal-big' ? color + '30' : C.borderLight}` }}>
+              <div className="flex-shrink-0 rounded-md flex items-center justify-center"
+                style={{ background: `${color}22`, color, width: 32, height: 32 }}>
+                <Icon size={15} strokeWidth={2.2} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline gap-2">
+                  <div className="mono text-xs" style={{ color }}>{String(Math.floor(e.t)).padStart(2, '0')}:{String(Math.round((e.t % 1) * 60)).padStart(2, '0')}</div>
+                </div>
+                <div className="text-sm font-medium leading-tight mt-0.5" style={{ color: C.ink }}>{e.label}</div>
+                <div className="text-xs leading-tight mt-0.5" style={{ color: C.textMute }}>{e.sub}</div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ============ MEAL CARD ============
+
+function MealCard({ num, time, meal, label, onRecipe }) {
+  return (
+    <div className="rounded-2xl border overflow-hidden"
+      style={{ background: C.bg2, borderColor: C.border }}>
+      <div className="px-5 py-3 flex items-center justify-between border-b"
+        style={{ background: C.bg3, borderColor: C.border }}>
+        <div className="flex items-center gap-3">
+          <div className="mono text-xs px-2 py-1 rounded"
+            style={{ background: C.ink, color: C.cream }}>
+            ПРИЁМ {num}
+          </div>
+          <div className="mono text-sm" style={{ color: C.ink2 }}>{time}</div>
+        </div>
+        <div className="text-xs" style={{ color: C.textMute }}>{label}</div>
+      </div>
+      <div className="p-5 space-y-3">
+        <div className="flex items-start gap-3">
+          <div className="rounded-md flex items-center justify-center flex-shrink-0"
+            style={{ background: C.rust + '15', width: 36, height: 36 }}>
+            <Beef size={18} style={{ color: C.rust }} />
+          </div>
+          <div>
+            <SmallCaps>Белок</SmallCaps>
+            <div className="text-base font-medium" style={{ color: C.ink }}>{meal.meat} <span className="mono text-sm" style={{ color: C.rust }}>{meal.g}г</span></div>
+          </div>
+        </div>
+        {meal.carb && (
+          <div className="flex items-start gap-3">
+            <div className="rounded-md flex items-center justify-center flex-shrink-0"
+              style={{ background: C.amber + '15', width: 36, height: 36 }}>
+              <span style={{ color: C.amber, fontSize: 16 }}>🌾</span>
+            </div>
+            <div>
+              <SmallCaps>Углеводы</SmallCaps>
+              <div className="text-base font-medium" style={{ color: C.ink }}>{meal.carb} <span className="mono text-sm" style={{ color: C.amber }}>{meal.cg}г</span></div>
+            </div>
+          </div>
+        )}
+        {meal.extra && (
+          <div className="flex items-start gap-3">
+            <div className="rounded-md flex items-center justify-center flex-shrink-0"
+              style={{ background: C.green + '15', width: 36, height: 36 }}>
+              <Apple size={18} style={{ color: C.green }} />
+            </div>
+            <div>
+              <SmallCaps>Дополнение</SmallCaps>
+              <div className="text-base font-medium" style={{ color: C.ink }}>{meal.extra}</div>
+            </div>
+          </div>
+        )}
+        <button onClick={() => onRecipe(meal.recipe)}
+          className="w-full mt-2 text-sm flex items-center justify-between px-3 py-2.5 rounded-lg transition-all hover:opacity-80"
+          style={{ background: C.bg3, color: C.ink2 }}>
+          <span>Как готовить</span>
+          <ChevronRight size={16} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ============ PLAN VIEW ============
+
+function PlanView({ day, setDay, onRecipe }) {
+  const plan = getDayPlan(day);
+  const tpl = TPL[plan.template];
+  const phase = PHASES[plan.phase];
+
+  return (
+    <div className="space-y-6">
+      {/* 30-day calendar */}
+      <div>
+        <SmallCaps className="mb-3">Календарь 30 дней</SmallCaps>
+        <div className="grid grid-cols-7 sm:grid-cols-10 gap-1.5">
+          {Array.from({ length: 30 }).map((_, i) => {
+            const n = i + 1;
+            const p = getDayPlan(n);
+            const ph = PHASES[p.phase];
+            const active = n === day;
+            return (
+              <button key={n} onClick={() => setDay(n)}
+                className="aspect-square rounded-lg transition-all flex flex-col items-center justify-center"
+                style={{
+                  background: active ? ph.color : ph.bg,
+                  color: active ? C.cream : C.ink2,
+                  border: `1.5px solid ${active ? ph.color : 'transparent'}`,
+                  transform: active ? 'scale(1.05)' : 'scale(1)',
+                  boxShadow: active ? `0 4px 16px ${ph.color}50` : 'none',
+                  position: 'relative'
+                }}>
+                <div className="mono text-sm font-semibold">{n}</div>
+                {p.isFastDay && (
+                  <div className="absolute top-0.5 right-0.5 rounded-full"
+                    style={{ background: C.red, width: 6, height: 6 }} />
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap gap-3 mt-4 text-xs" style={{ color: C.textMute }}>
+          {Object.values(PHASES).map(p => (
+            <div key={p.name} className="flex items-center gap-1.5">
+              <div className="w-3 h-3 rounded-sm" style={{ background: p.bg, border: `1px solid ${p.color}` }} />
+              {p.name} ({p.days})
+            </div>
+          ))}
+          <div className="flex items-center gap-1.5">
+            <div className="w-2 h-2 rounded-full" style={{ background: C.red }} />
+            24-ч голодание
+          </div>
+        </div>
+      </div>
+
+      {/* Day hero */}
+      <div className="rounded-3xl overflow-hidden border" style={{ borderColor: C.border }}>
+        <div className="p-6 sm:p-8 relative"
+          style={{ background: `linear-gradient(135deg, ${phase.bg}, ${C.bg2})` }}>
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <SmallCaps style={{ color: phase.color }}>Фаза {phase.short} · {phase.name}</SmallCaps>
+              <div className="display mt-2" style={{ fontSize: 'clamp(56px, 12vw, 96px)', fontWeight: 700, color: C.ink, lineHeight: 0.9, letterSpacing: '-0.04em' }}>
+                День {day}
+              </div>
+            </div>
+            <div className="text-right">
+              <SmallCaps>Прогресс</SmallCaps>
+              <div className="mono text-2xl mt-1" style={{ color: C.ink }}>{day}/30</div>
+              <div className="w-24 h-1.5 rounded-full mt-2" style={{ background: C.borderLight }}>
+                <div className="h-full rounded-full" style={{ width: `${(day / 30) * 100}%`, background: phase.color }} />
+              </div>
+            </div>
+          </div>
+
+          {plan.special && (
+            <div className="rounded-xl p-4 flex items-start gap-3 mt-4"
+              style={{ background: C.bg2, border: `1px solid ${phase.color}40` }}>
+              <Sparkles size={18} style={{ color: phase.color, flexShrink: 0, marginTop: 2 }} />
+              <div className="text-sm leading-relaxed" style={{ color: C.ink }}>{plan.special}</div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-3 gap-3 mt-5">
+            <div className="rounded-xl p-3" style={{ background: C.bg2, border: `1px solid ${C.borderLight}` }}>
+              <SmallCaps>Калории</SmallCaps>
+              <div className="mono text-lg mt-1" style={{ color: C.ink }}>{plan.isFastDay ? '~700' : `~${tpl.cal}`}</div>
+            </div>
+            <div className="rounded-xl p-3" style={{ background: C.bg2, border: `1px solid ${C.borderLight}` }}>
+              <SmallCaps>Белок</SmallCaps>
+              <div className="mono text-lg mt-1" style={{ color: C.ink }}>{plan.isFastDay ? '~60г' : `${tpl.prot}г`}</div>
+            </div>
+            <div className="rounded-xl p-3" style={{ background: C.bg2, border: `1px solid ${C.borderLight}` }}>
+              <SmallCaps>Голодание</SmallCaps>
+              <div className="mono text-lg mt-1" style={{ color: C.ink }}>{plan.isFastDay ? '24ч' : '16ч'}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Timeline */}
+      <Card style={{ padding: 24 }}>
+        <SmallCaps className="mb-4">Расписание дня</SmallCaps>
+        <DayTimeline day={plan} />
+      </Card>
+
+      {/* Meals */}
+      <div>
+        <SmallCaps className="mb-3">Питание · {tpl.label}</SmallCaps>
+        {plan.isFastDay ? (
+          <div className="rounded-2xl p-6 border-2 border-dashed" style={{ borderColor: C.red, background: '#fbeae8' }}>
+            <div className="flex items-center gap-2 mb-3">
+              <Flame size={20} style={{ color: C.red }} />
+              <div className="font-semibold text-lg" style={{ color: C.red }}>24-ЧАСОВОЕ ГОЛОДАНИЕ</div>
+            </div>
+            <p className="text-sm leading-relaxed mb-4" style={{ color: C.ink2 }}>
+              Сегодня — только один приём пищи, в 19:00. Между ужином вчера и ужином сегодня = 24 часа.
+              До 19:00 — только вода, чай без сахара, чёрный кофе. Соль (щепотка в воду) — обязательно.
+            </p>
+            <MealCard num={1} time="19:00" meal={tpl.m1} label="Единственный приём" onRecipe={onRecipe} />
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <MealCard num={1} time="12:00" meal={tpl.m1} label="Главный, плотный" onRecipe={onRecipe} />
+            <MealCard num={2} time="16:00" meal={tpl.m2} label="Средний" onRecipe={onRecipe} />
+            <MealCard num={3} time="19:30" meal={tpl.m3} label="Лёгкий, без углей" onRecipe={onRecipe} />
+          </div>
+        )}
+      </div>
+
+      {/* Activity */}
+      {(plan.walk || plan.strength) && (
+        <Card style={{ padding: 20 }}>
+          <SmallCaps className="mb-3">Движение сегодня</SmallCaps>
+          <div className="space-y-2">
+            {plan.walk && (
+              <div className="flex items-center gap-3 p-3 rounded-lg"
+                style={{ background: C.bg3 }}>
+                <div className="rounded-lg flex items-center justify-center"
+                  style={{ background: C.green + '20', width: 40, height: 40 }}>
+                  <Footprints size={18} style={{ color: C.green }} />
+                </div>
+                <div>
+                  <div className="font-medium" style={{ color: C.ink }}>Прогулка {plan.walkMin} минут</div>
+                  <div className="text-xs" style={{ color: C.textMute }}>Любое время после 17:00. На свежем воздухе.</div>
+                </div>
+              </div>
+            )}
+            {plan.strength && (
+              <div className="flex items-center gap-3 p-3 rounded-lg"
+                style={{ background: C.bg3 }}>
+                <div className="rounded-lg flex items-center justify-center"
+                  style={{ background: C.rust + '20', width: 40, height: 40 }}>
+                  <Dumbbell size={18} style={{ color: C.rust }} />
+                </div>
+                <div>
+                  <div className="font-medium" style={{ color: C.ink }}>Силовая 20 минут</div>
+                  <div className="text-xs" style={{ color: C.textMute }}>Отжимания (3×макс), приседания (3×20), планка (3×30 сек). Без зала.</div>
+                </div>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {/* Day nav */}
+      <div className="flex gap-2">
+        {day > 1 && (
+          <button onClick={() => setDay(day - 1)}
+            className="flex-1 py-3 rounded-xl text-sm font-medium flex items-center justify-center gap-2"
+            style={{ background: C.bg2, border: `1px solid ${C.border}`, color: C.ink2 }}>
+            <ArrowRight size={14} style={{ transform: 'rotate(180deg)' }} />
+            День {day - 1}
+          </button>
+        )}
+        {day < 30 && (
+          <button onClick={() => setDay(day + 1)}
+            className="flex-1 py-3 rounded-xl text-sm font-medium flex items-center justify-center gap-2"
+            style={{ background: C.ink, color: C.cream }}>
+            День {day + 1}
+            <ArrowRight size={14} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ============ RECIPES VIEW ============
+
+function RecipesView({ openRecipe, setOpenRecipe }) {
+  return (
+    <div className="space-y-6">
+      <div>
+        <Display>Рецепты для не умеющих готовить</Display>
+        <p className="mt-3 text-base sm:text-lg leading-relaxed" style={{ color: C.textMute }}>
+          Все блюда — 3-5 действий. Никаких "обжарить лук до прозрачности" и прочей херни. Тыкай на карточку — раскроется пошаговая инструкция.
+        </p>
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-3">
+        {Object.entries(RECIPES).map(([id, r]) => {
+          const open = openRecipe === id;
+          return (
+            <div key={id} className={`rounded-2xl border overflow-hidden ${open ? 'sm:col-span-2' : ''}`}
+              style={{ background: C.bg2, borderColor: open ? C.ink : C.border, transition: 'all 0.3s' }}>
+              <button onClick={() => setOpenRecipe(open ? null : id)}
+                className="w-full p-5 flex items-start gap-4 text-left">
+                <div className="text-3xl">{r.icon}</div>
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold text-lg" style={{ color: C.ink }}>{r.title}</div>
+                  <div className="flex gap-3 mt-1 text-xs" style={{ color: C.textMute }}>
+                    <div className="flex items-center gap-1"><Clock size={11} />{r.time}</div>
+                    <div>{r.cal}</div>
+                  </div>
+                </div>
+                <ChevronDown size={18} style={{ color: C.textMute, transform: open ? 'rotate(180deg)' : 'rotate(0)', transition: 'transform 0.3s' }} />
+              </button>
+
+              {open && (
+                <div className="px-5 pb-5 space-y-4 border-t pt-5" style={{ borderColor: C.borderLight }}>
+                  <div>
+                    <SmallCaps className="mb-2">Что нужно</SmallCaps>
+                    <ul className="space-y-1.5">
+                      {r.ingr.map((ing, i) => (
+                        <li key={i} className="flex items-start gap-2 text-sm" style={{ color: C.ink2 }}>
+                          <div className="rounded-full mt-1.5 flex-shrink-0" style={{ background: C.rust, width: 5, height: 5 }} />
+                          <span>{ing}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <SmallCaps className="mb-2">Шаги</SmallCaps>
+                    <ol className="space-y-2">
+                      {r.steps.map((s, i) => (
+                        <li key={i} className="flex items-start gap-3">
+                          <div className="rounded-full mono text-xs flex items-center justify-center flex-shrink-0"
+                            style={{ background: C.ink, color: C.cream, width: 22, height: 22 }}>
+                            {i + 1}
+                          </div>
+                          <div className="text-sm leading-relaxed pt-0.5" style={{ color: C.ink2 }}>{s}</div>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                  <div className="rounded-lg p-3 flex gap-2" style={{ background: C.amber + '15', border: `1px solid ${C.amber}40` }}>
+                    <Info size={16} style={{ color: C.amber, flexShrink: 0, marginTop: 2 }} />
+                    <div className="text-sm" style={{ color: C.ink2 }}>{r.tip}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ============ SHOPPING VIEW ============
+
+function ShoppingView() {
+  return (
+    <div className="space-y-6">
+      <div>
+        <Display>Список покупок</Display>
+        <p className="mt-3 text-base sm:text-lg leading-relaxed" style={{ color: C.textMute }}>
+          Это покупки на одну неделю. Поезжай в магазин раз в неделю, забивай холодильник, и не думай об этом всю неделю. Половину мяса замораживай сразу, иначе пропадёт.
+        </p>
+      </div>
+
+      {SHOPPING.groups.map((group, idx) => {
+        const Icon = group.icon;
+        return (
+          <Card key={idx} style={{ padding: 20 }}>
+            <div className="flex items-center gap-3 mb-4 pb-3 border-b" style={{ borderColor: C.borderLight }}>
+              <div className="rounded-lg flex items-center justify-center"
+                style={{ background: group.color + '20', width: 40, height: 40 }}>
+                <Icon size={18} style={{ color: group.color }} />
+              </div>
+              <div className="display text-xl" style={{ color: C.ink, fontWeight: 600 }}>{group.name}</div>
+            </div>
+            <div className="space-y-3">
+              {group.items.map((item, i) => (
+                <div key={i} className="flex items-start gap-3">
+                  <div className="rounded border flex items-center justify-center flex-shrink-0 mt-0.5"
+                    style={{ width: 18, height: 18, borderColor: C.border }} />
+                  <div className="flex-1">
+                    <div className="flex items-baseline gap-2 flex-wrap">
+                      <span className="font-medium" style={{ color: C.ink }}>{item.name}</span>
+                      <span className="mono text-sm px-2 py-0.5 rounded" style={{ background: group.color + '15', color: group.color }}>{item.qty}</span>
+                    </div>
+                    <div className="text-xs mt-1" style={{ color: C.textMute }}>{item.tip}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        );
+      })}
+
+      <Card style={{ padding: 20, background: C.bgDark, borderColor: C.borderDark }}>
+        <div className="flex gap-3">
+          <Zap size={20} style={{ color: C.amberLight, flexShrink: 0, marginTop: 2 }} />
+          <div>
+            <div className="font-medium mb-2" style={{ color: C.cream }}>Один раз в неделю — ты в магазине</div>
+            <p className="text-sm leading-relaxed" style={{ color: '#d4c4a8' }}>
+              Не ходи в магазин голодным. Не ходи "за хлебом". Один раз в неделю — большая закупка по этому списку.
+              Все остальные дни ты дома не думаешь о еде вообще. Это убирает 90% соблазнов сорваться.
+            </p>
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+// ============ RULES VIEW ============
+
+function RulesView() {
+  const [open, setOpen] = useState('water');
+
+  const sections = {
+    water: {
+      title: 'Вода — 2 литра', icon: Droplets, color: '#5b8fb8',
+      rules: [
+        { t: 'Стакан сразу после пробуждения', d: 'Самый важный за день. До кофе, до всего. Тело за ночь обезводилось — восполни.' },
+        { t: '5 стаканов по 400 мл', d: '7:00 (после сна), 9:30, 14:00, 16:00, 19:00. Получается ровно 2 литра.' },
+        { t: 'Пей маленькими глотками', d: 'Не залпом. Залпом всё пройдёт мимо. По 3-4 глотка с интервалами.' },
+        { t: 'Голод между приёмами? Сначала вода', d: 'В 70% случаев это жажда, а не голод. Стакан воды → 15 минут → проверь, голоден ли реально.' },
+        { t: 'Чай и кофе считаются за воду', d: 'Не на 100%, но почти. Так что не парься если за день выпил 1.5 л воды + 2 чая + 1 кофе — это нормально.' }
+      ]
+    },
+    coffee: {
+      title: 'Кофе — да, но правильно', icon: Coffee, color: C.gold,
+      rules: [
+        { t: 'Только чёрный, без сахара, без молока', d: 'Молоко = калории + поднимает инсулин, ломает голодание. Сахар — туда же. Заменители (стевия) — можно изредка, но лучше привыкни без.' },
+        { t: 'Подожди час после пробуждения', d: 'Утром у тебя свой кортизол, который тебя будит. Кофе на голый кортизол = крах через 3 часа. С 8:00-8:30 — самое то.' },
+        { t: 'Последний — не позже 14:00', d: 'Кофеин выводится 6 часов. Выпил в 17:00 — в 23:00 половина ещё в крови. Будешь плохо спать.' },
+        { t: 'Максимум 2-3 чашки в день', d: 'Больше — повышается базовая тревожность, хуже сон. Если хочется ещё — пей чай.' },
+        { t: 'Во время голодания кофе — лучший друг', d: 'Подавляет голод. Утром в голодное окно — обязателен. Помогает не сорваться до обеда.' }
+      ]
+    },
+    crave: {
+      title: 'Если хочется сорваться', icon: Flame, color: C.rust,
+      rules: [
+        { t: 'Стакан воды → 15 минут → проверь', d: 'Голод приходит ВОЛНАМИ. Пик длится 10-20 минут, потом отступает. Просто переждать. Это не "сила воли" — это физиология голода.' },
+        { t: 'Выйди на улицу', d: '10 минут на свежем воздухе. Лучшая кнопка "сброса" для мозга. Голод реально слабеет.' },
+        { t: 'Холодный душ или умой лицо холодной водой', d: 'Звучит странно, работает. Активирует симпатику, заглушает тягу.' },
+        { t: 'Чёрный кофе или чай (без сахара!)', d: 'Заполняет желудок, обманывает мозг. Если в голодное окно — пей сколько хочется.' },
+        { t: 'Помни ради чего', d: 'Через 7-14 дней эта тяга станет фоном. Через 21 — пропадёт совсем. Сейчас ты буквально переписываешь мозг. Это временно.' },
+        { t: 'Сорвался — не делай это катастрофой', d: 'Один раз съел булку — это один раз съел булку. Завтра продолжаешь по плану. Катастрофа не в срыве — в "ну всё, теперь похер" на остаток недели.' }
+      ]
+    },
+    forbid: {
+      title: 'Запрещено на 30 дней', icon: X, color: C.red,
+      rules: [
+        { t: 'Любой добавленный сахар', d: 'Газировка, сладкое к чаю, конфеты, пирожные, мороженое, кетчуп (там тоже сахар), сладкий йогурт.' },
+        { t: 'Мука и всё из неё', d: 'Хлеб, булки, пельмени, вареники, пицца, печенье, блины, выпечка. На 30 дней — нет. Потом понемногу можно.' },
+        { t: 'Фастфуд', d: 'Никаких бургеров, шаурмы, картошки фри, чипсов. Это самая зависимая еда.' },
+        { t: 'Соки и сладкие напитки', d: 'Даже "свежевыжатый натуральный сок" — это концентрат сахара. Цельный фрукт можно — там клетчатка.' },
+        { t: 'Алкоголь', d: 'Минимум первые 4 недели. Алкоголь = пустые калории + плохой сон + срыв режима на следующий день.' },
+        { t: 'Перекусы', d: 'Главное правило. Никакого "просто бутерброда" между приёмами. Никогда. Это убивает весь смысл.' }
+      ]
+    },
+    sleep: {
+      title: 'Сон — фундамент всего', icon: Moon, color: C.ink,
+      rules: [
+        { t: '7-8 часов, не меньше', d: 'Без сна голодание превращается в стресс. Тело начинает запасать жир из страха. И ты будешь тупой, злой и голодный.' },
+        { t: 'В кровати к 23:00', d: 'Заснёшь к 23:30. Встанешь в 7:00 — это 7.5 часов. Норма.' },
+        { t: 'За час до сна — нет экранов', d: 'Не телефон, не ноутбук. Можно книгу. Если не можешь — хотя бы перевести экран в тёплый режим.' },
+        { t: 'Прохладно в спальне', d: '18-20 градусов. Тело лучше засыпает при прохладе.' },
+        { t: 'Не ешь за 3 часа до сна', d: 'Если ужин в 19:30 — это идеально, ложишься в 23:00. Если ел в 22:00 — будешь плохо спать, тело занято едой.' }
+      ]
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Display>Правила игры</Display>
+        <p className="mt-3 text-base sm:text-lg leading-relaxed" style={{ color: C.textMute }}>
+          5 блоков правил. Тыкай чтобы раскрыть. Сохрани это место — будешь возвращаться сюда первые 2 недели.
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        {Object.entries(sections).map(([id, s]) => {
+          const isOpen = open === id;
+          const Icon = s.icon;
+          return (
+            <div key={id} className="rounded-2xl border overflow-hidden"
+              style={{ background: C.bg2, borderColor: isOpen ? s.color : C.border, transition: 'all 0.3s' }}>
+              <button onClick={() => setOpen(isOpen ? null : id)}
+                className="w-full p-5 flex items-center gap-4">
+                <div className="rounded-xl flex items-center justify-center flex-shrink-0"
+                  style={{ background: s.color + '20', width: 44, height: 44 }}>
+                  <Icon size={20} style={{ color: s.color }} />
+                </div>
+                <div className="flex-1 text-left">
+                  <div className="display text-xl" style={{ color: C.ink, fontWeight: 600 }}>{s.title}</div>
+                </div>
+                <ChevronDown size={20} style={{ color: C.textMute, transform: isOpen ? 'rotate(180deg)' : 'rotate(0)', transition: 'transform 0.3s' }} />
+              </button>
+              {isOpen && (
+                <div className="px-5 pb-5 space-y-3 border-t pt-5" style={{ borderColor: C.borderLight }}>
+                  {s.rules.map((r, i) => (
+                    <div key={i} className="flex items-start gap-3">
+                      <div className="rounded-full flex items-center justify-center flex-shrink-0 mt-0.5"
+                        style={{ background: s.color, color: C.cream, width: 22, height: 22 }}>
+                        <Check size={12} strokeWidth={3} />
+                      </div>
+                      <div>
+                        <div className="font-medium" style={{ color: C.ink }}>{r.t}</div>
+                        <div className="text-sm leading-relaxed mt-0.5" style={{ color: C.textMute }}>{r.d}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <Card style={{ padding: 24, background: `linear-gradient(135deg, ${C.bgDark}, ${C.bgDark2})`, borderColor: C.borderDark }}>
+        <SmallCaps style={{ color: C.amberLight }}>Главное напоследок</SmallCaps>
+        <p className="text-base leading-relaxed mt-3" style={{ color: C.cream }}>
+          Через 30 дней разницу почувствуешь не только ты. Её увидят все вокруг. Но самое главное случится не на 30 день, а где-то на 14-й.
+          В какой-то момент ты поймёшь, что не думал о еде последние 4 часа. И что работал в потоке. И что не хочется в холодильник.
+          Вот это и есть та точка, ради которой всё затевается.
+        </p>
+      </Card>
+    </div>
+  );
+}
+
+// ============ APP ============
+
+function App() {
+  const [tab, setTab] = useState('plan');
+  const [day, setDay] = useState(1);
+  const [openRecipe, setOpenRecipe] = useState(null);
+
+  const openRecipeFromMeal = (id) => {
+    setOpenRecipe(id);
+    setTab('recipes');
+  };
+
+  const tabs = [
+    { id: 'plan', name: 'План', icon: Calendar },
+    { id: 'recipes', name: 'Рецепты', icon: ChefHat },
+    { id: 'shopping', name: 'Покупки', icon: ShoppingBag },
+    { id: 'rules', name: 'Правила', icon: BookOpen }
+  ];
+
+  return (
+    <div className="min-h-screen w-full"
+      style={{ background: C.bg, color: C.ink, fontFamily: "'IBM Plex Sans', system-ui, sans-serif" }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700;9..144,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+        .display { font-family: 'Fraunces', Georgia, serif; }
+        .mono { font-family: 'IBM Plex Mono', 'Courier New', monospace; letter-spacing: 0.02em; }
+        body { background: ${C.bg}; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        .fade { animation: fadeIn 0.35s ease-out; }
+        ::-webkit-scrollbar { height: 8px; width: 8px; }
+        ::-webkit-scrollbar-track { background: ${C.bg}; }
+        ::-webkit-scrollbar-thumb { background: ${C.border}; border-radius: 4px; }
+        button { font-family: inherit; }
+      `}</style>
+
+      {/* Hero */}
+      <div className="relative overflow-hidden border-b"
+        style={{ background: C.bgDark, borderColor: C.borderDark }}>
+        {/* Decorative noise/grain */}
+        <div className="absolute inset-0 opacity-30"
+          style={{
+            background: `radial-gradient(circle at 20% 20%, ${C.amberLight}15, transparent 50%), radial-gradient(circle at 80% 60%, ${C.rustLight}10, transparent 50%)`
+          }} />
+        <div className="max-w-5xl mx-auto px-5 sm:px-8 py-10 sm:py-14 relative">
+          <div className="flex items-center gap-2 mb-5">
+            <div className="mono text-xs px-2.5 py-1 rounded-full"
+              style={{ background: '#00000040', color: C.amberLight, border: `1px solid ${C.borderDark}` }}>
+              30 ДНЕЙ
+            </div>
+            <div className="text-xs" style={{ color: C.textDim }}>протокол · меню · правила</div>
+          </div>
+          <div className="display" style={{ fontSize: 'clamp(40px, 8vw, 80px)', fontWeight: 700, color: C.cream, lineHeight: 0.95, letterSpacing: '-0.03em' }}>
+            Перезагрузка<br />
+            <span style={{ color: C.amberLight, fontStyle: 'italic' }}>тела</span> и <span style={{ color: C.amberLight, fontStyle: 'italic' }}>головы</span>
+          </div>
+          <p className="text-base sm:text-lg max-w-2xl leading-relaxed mt-5" style={{ color: '#d4c4a8' }}>
+            Календарь на 30 дней, расписание каждого дня, простые рецепты для не умеющих готовить, список покупок и правила. Один файл, по которому можно жить.
+          </p>
+          <div className="flex flex-wrap gap-3 mt-6">
+            <div className="px-3 py-2 rounded-lg flex items-center gap-2 text-sm"
+              style={{ background: '#00000040', color: C.cream, border: `1px solid ${C.borderDark}` }}>
+              <Clock size={14} style={{ color: C.amberLight }} />
+              16:8 голодание
+            </div>
+            <div className="px-3 py-2 rounded-lg flex items-center gap-2 text-sm"
+              style={{ background: '#00000040', color: C.cream, border: `1px solid ${C.borderDark}` }}>
+              <UtensilsCrossed size={14} style={{ color: C.amberLight }} />
+              3 приёма в окне 12:00–20:00
+            </div>
+            <div className="px-3 py-2 rounded-lg flex items-center gap-2 text-sm"
+              style={{ background: '#00000040', color: C.cream, border: `1px solid ${C.borderDark}` }}>
+              <Droplets size={14} style={{ color: C.amberLight }} />
+              2 литра воды
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="sticky top-0 z-10 backdrop-blur border-b"
+        style={{ background: `${C.bg}ee`, borderColor: C.border }}>
+        <div className="max-w-5xl mx-auto px-3 sm:px-6">
+          <div className="flex gap-1 overflow-x-auto py-3 -mx-1 px-1">
+            {tabs.map(t => {
+              const Icon = t.icon;
+              const active = tab === t.id;
+              return (
+                <button key={t.id} onClick={() => setTab(t.id)}
+                  className="flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-medium transition-all flex items-center gap-2 whitespace-nowrap"
+                  style={{
+                    background: active ? C.ink : 'transparent',
+                    color: active ? C.cream : C.textMute,
+                    border: `1px solid ${active ? C.ink : 'transparent'}`
+                  }}>
+                  <Icon size={15} strokeWidth={active ? 2.5 : 2} />
+                  {t.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+        <div key={tab} className="fade">
+          {tab === 'plan' && <PlanView day={day} setDay={setDay} onRecipe={openRecipeFromMeal} />}
+          {tab === 'recipes' && <RecipesView openRecipe={openRecipe} setOpenRecipe={setOpenRecipe} />}
+          {tab === 'shopping' && <ShoppingView />}
+          {tab === 'rules' && <RulesView />}
+        </div>
+
+        <div className="mt-12 pt-6 border-t text-center text-xs mono" style={{ borderColor: C.border, color: C.textDim }}>
+          СТАРТ · 21 МАЯ 2026 · 30 ДНЕЙ · НЕ СВОРАЧИВАТЬ
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+const _loading = document.getElementById('loading');
+if (_loading) _loading.remove();
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
